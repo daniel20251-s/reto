@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Juego Romántico - 5 Niveles</title>
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<main class="container">
+		<!-- Pantalla inicial con contraseña -->
+		<section id="lock-screen" class="card">
+			<h1>Acceso</h1>
+			<p>Introduce la contraseña para comenzar</p>
+			<input id="password-input" type="password" placeholder="Contraseña" />
+			<!-- Fila con input y botón para mostrar/ocultar contraseña -->
+			<div class="pwd-row" style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+				<button id="toggle-pwd-visibility" type="button" class="btn small" aria-pressed="false" title="Mostrar contraseña">Mostrar</button>
+				<button id="btn-unlock" class="btn">Entrar</button>
+			</div>
+			<p id="pwd-error" class="error" aria-live="polite"></p>
+
+			<!-- PISTA: texto visible para ayudar a recordar la contraseña -->
+			<!-- Nota: las barras no son necesarias — puedes escribir 290624 -->
+			<p id="pwd-hint" class="small">Pista: es una fecha importante (formato DD/MM/AA). No hace falta escribir las barras; por ejemplo puedes escribir <strong>041102</strong>.</p>
+
+			<!-- Nota: cambiar la contraseña en script.js -->
+		</section>
+
+		<!-- CONTENEDOR DE NIVELES (ocultos inicialmente) -->
+		<section id="levels" class="hidden">
+			<!-- Nivel 1: Enigma (reemplazado) -->
+			<section id="level-1" class="level card">
+				<h2>Nivel 1: Enigma</h2>
+				<p>Resuelve el enigma para revelar una frase de amor.</p>
+				<!-- ENIGMA: cambia el texto del enigma aquí si quieres -->
+				<p class="riddle">Enigma: Soy lo que nos une, invisible y fuerte, late en tus ojos y vive en mi pecho. ¿Qué soy?</p>
+
+				<!-- Campo para responder el enigma -->
+				<div style="display:flex;gap:8px;align-items:center;margin-top:10px;">
+					<input id="riddle-input" type="text" placeholder="Escribe tu respuesta..." />
+					<button id="riddle-submit" class="btn">Comprobar</button>
+				</div>
+				<p id="riddle-error" class="error" aria-live="polite"></p>
+
+				<!-- Frase que se desbloquea al resolver -->
+				<div id="riddle-reveal" class="reveal hidden" style="margin-top:12px;">
+					<p id="love-phrase" class="big">Te pienso en cada latido; gracias por existir conmigo.</p>
+				</div>
+
+				<!-- Botón para pasar al siguiente nivel (deshabilitado hasta resolver) -->
+				<button id="btn-l1-next" class="btn" disabled>Siguiente nivel</button>
+			</section>
+
+			<!-- Nivel 2: Encuentra el corazón -->
+			<section id="level-2" class="level card hidden">
+				<h2>Nivel 2: Misión - Encuentra el corazón</h2>
+				<p>Encuentra y haz clic en el corazón escondido en la pantalla.</p>
+				<p class="small">Pista: busca en la esquina.</p>
+				<div id="heart-area" class="heart-area">
+					<!-- El corazón está posicionado con CSS/JS -->
+					<button id="hidden-heart" class="heart" title="Corazón escondido">❤</button>
+				</div>
+			</section>
+
+			<!-- Nivel 3: Pregunta de opción múltiple -->
+			<section id="level-3" class="level card hidden">
+				<h2>Nivel 3: Pregunta</h2>
+				<p>¿Cuál fue nuestra primera cita?</p>
+				<form id="q-form">
+					<label><input type="radio" name="q" value="cine"> Ir al cine</label><br>
+					<label><input type="radio" name="q" value="cafe"> Tomar café</label><br>
+					<label><input type="radio" name="q" value="paseo"> Paseo por el parque</label><br>
+					<button type="submit" class="btn">Comprobar</button>
+				</form>
+				<p id="q-error" class="error" aria-live="polite"></p>
+			</section>
+
+			<!-- Nivel 4: Puzzle simple (tocar 3 puntos en orden) -->
+			<section id="level-4" class="level card hidden">
+				<h2>Nivel 4: Puzzle</h2>
+				<p>Toca las tres piezas en el orden correcto para desbloquear el siguiente nivel.</p>
+				<div id="puzzle" class="puzzle">
+					<button class="piece" data-id="1">1</button>
+					<button class="piece" data-id="2">2</button>
+					<button class="piece" data-id="3">3</button>
+				</div>
+				<p class="small">Toca Reset para intentar de nuevo.</p>
+				<button id="puzzle-reset" class="btn small">Reset</button>
+				<p id="puzzle-msg" class="info" aria-live="polite"></p>
+			</section>
+
+			<!-- Nivel 5: Mensaje final -->
+			<section id="level-5" class="level card hidden">
+				<h2>¡Nivel 5: Mensaje final!</h2>
+				<div class="final">
+					<img id="final-photo" src="images/placeholder2.jpg" alt="Foto final" />
+					<p class="big">Te amo. Gracias por jugar ❤️</p>
+				</div>
+				<div class="hearts-bg" aria-hidden="true"></div>
+			</section>
+		</section>
+	</main>
+
+	<!-- Script que normaliza la entrada de la contraseña antes de que se valide en script.js.
+	     Si el usuario escribe sólo dígitos como 290624 (o usa - . ), se formatea a 29/06/24 automáticamente.
+	     Este listener se añade en fase de captura (true) para ejecutarse antes del manejador definido en script.js. -->
+	<script>
+		(function(){
+			const btn = document.getElementById('btn-unlock');
+			const input = document.getElementById('password-input');
+			const toggle = document.getElementById('toggle-pwd-visibility');
+			if(!btn || !input) return;
+
+			function normalizeIntoSlashes(){
+				const v = input.value.trim();
+				const digits = v.replace(/\D/g, '');
+				if(digits.length === 6){
+					input.value = digits.replace(/^(\d{2})(\d{2})(\d{2})$/, '$1/$2/$3');
+				}
+			}
+
+			// Normalizar antes del click (capture) para que script.js vea el valor formateado.
+			btn.addEventListener('click', function(){
+				normalizeIntoSlashes();
+			}, true);
+
+			// También normalizar si el usuario pulsa Enter en el input
+			input.addEventListener('keydown', function(e){
+				if(e.key === 'Enter'){
+					normalizeIntoSlashes();
+					// Dejar que otros listeners (por ejemplo el de script.js) sigan ejecutándose.
+				}
+			}, true);
+
+			// Toggle mostrar/ocultar contraseña
+			if(toggle){
+				toggle.addEventListener('click', function(){
+					const showing = input.type === 'text';
+					if(showing){
+						input.type = 'password';
+						toggle.textContent = 'Mostrar';
+						toggle.setAttribute('aria-pressed','false');
+						toggle.title = 'Mostrar contraseña';
+					} else {
+						// Asegurarse de mostrar la versión formateada antes de mostrar
+						normalizeIntoSlashes();
+						input.type = 'text';
+						toggle.textContent = 'Ocultar';
+						toggle.setAttribute('aria-pressed','true');
+						toggle.title = 'Ocultar contraseña';
+					}
+				});
+			}
+		})();
+	</script>
+	<!-- Cargar la lógica principal (script.js) después de la normalización -->
+	<script src="script.js"></script>
+</body>
+</html>
